@@ -61,14 +61,14 @@ class InputError extends Error {
  * (non-root, uid 65532) is the boundary.
  */
 async function extractArchive(buf, dest) {
-    await new Promise((resolve, reject) => {
-        const x = tar.x({ cwd: dest, preserveOwner: false });
-        x.on('error', reject);
-        x.on('close', resolve);
-        x.end(buf);
-    }).catch((e) => {
+    // tar 8: extract() is a Promise-based command, not a v7 Unpack stream;
+    // the archive bytes go in via `input` and the promise resolves when all
+    // file system work is done.
+    try {
+        await tar.x({ cwd: dest, preserveOwner: false, input: buf });
+    } catch (e) {
         throw new InputError(`archive rejected: ${e.message}`);
-    });
+    }
 }
 
 // ── process execution ────────────────────────────────────────────────────────
